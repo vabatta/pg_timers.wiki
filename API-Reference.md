@@ -112,6 +112,9 @@ SELECT timers.cancel(42);
 - Language: C
 - Volatility: VOLATILE
 - Strictness: STRICT (returns NULL if any argument is NULL)
+- Access: `PUBLIC` is revoked at install time; grant to trusted roles explicitly
+
+**Security note:** Timer actions are executed by the background worker as the bootstrap superuser. Only grant scheduling access to roles you trust with superuser-equivalent SQL execution.
 
 ## Table: `timers.timers`
 

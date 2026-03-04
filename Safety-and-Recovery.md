@@ -67,15 +67,17 @@ This prevents time-of-check to time-of-use (TOCTOU) races. If two operations tar
 
 ## Cancel Race Safety
 
-**Scenario:** A backend calls `timers.cancel(42)` at the same moment the worker is firing timer 42.
+The fetch query uses `SELECT ... FOR UPDATE SKIP LOCKED`, which ensures clean separation between cancel and fire:
+
+**Scenario:** A backend calls `timers.cancel(42)` at the same moment the worker is processing timer 42.
 
 **Possible outcomes (exactly one):**
 
-1. **Cancel wins:** The cancel UPDATE matches `status = 0`, sets it to 3. The worker's subsequent mark-fired UPDATE finds `status = 3`, matches zero rows, and is a no-op. The action's subtransaction has already been rolled back or its effects don't persist (since the tick hasn't committed yet — but actually the subtransaction already committed within the tick). **Important nuance:** if the cancel happens after the worker has already executed the action's subtransaction but before the tick commits, the action's effects *will* have committed via the subtransaction. The `AND status = 0` check on the mark-fired UPDATE prevents double-status-update, but the action itself may have run.
+1. **Worker holds the lock first:** The worker's `FOR UPDATE` acquired the row lock during fetch. The cancel's UPDATE blocks until the worker's tick transaction commits. By then, `status = 1` (fired), and the cancel UPDATE matches zero rows — returns `false`.
 
-2. **Fire wins:** The worker's mark-fired UPDATE matches `status = 0`, sets it to 1. The cancel UPDATE finds `status = 1`, matches zero rows, and returns `false`.
+2. **Cancel acquires the lock first:** The cancel UPDATE sets `status = 3` and holds the row lock. The worker's `FOR UPDATE SKIP LOCKED` skips this timer entirely — it is never fetched or executed.
 
-In both cases, the timer ends up in exactly one terminal state. There is no double-execution of the status update.
+In both cases, the timer ends up in exactly one terminal state, and the action is executed if and only if the timer reaches `status = 1`.
 
 ## Idempotency
 
