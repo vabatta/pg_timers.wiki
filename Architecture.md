@@ -109,9 +109,9 @@ Each call to `tick()` is a single transaction that processes expired timers and 
 
 ```mermaid
 flowchart LR
-    A["Phase 1\nFetch expired"] --> B["Phase 2\nExecute actions"]
-    B --> C["Phase 3\nQuery next fire time"]
-    C --> D["Phase 4\nCompute timeout"]
+    A["Phase 1<br/>Fetch expired"] --> B["Phase 2<br/>Execute actions"]
+    B --> C["Phase 3<br/>Query next fire time"]
+    C --> D["Phase 4<br/>Compute timeout"]
 ```
 
 ### Phase 1: Fetch Expired Timers

@@ -6,11 +6,11 @@ Each tick (wake cycle) runs as a **single database transaction**:
 
 ```mermaid
 flowchart LR
-    A["SPI_connect()\nbegin txn"] --> B[Fetch expired timers]
-    B --> C[Execute each action\nin subtransaction]
-    C --> D[Mark results\nfired/failed]
+    A["SPI_connect()<br/>begin txn"] --> B[Fetch expired timers]
+    B --> C["Execute each action<br/>in subtransaction"]
+    C --> D["Mark results<br/>fired/failed"]
     D --> E[Query next fire time]
-    E --> F["SPI_finish()\ncommit txn"]
+    E --> F["SPI_finish()<br/>commit txn"]
 ```
 
 If the worker crashes or PostgreSQL shuts down mid-tick, the entire transaction rolls back via WAL recovery. No partial results are committed.

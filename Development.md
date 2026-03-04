@@ -108,11 +108,11 @@ Releases are managed by [Release Please](https://github.com/googleapis/release-p
 
 ```mermaid
 flowchart LR
-    A["Conventional Commits\non main"] --> B["Release Please\nopens PR"]
-    B --> C["Merge PR\n→ GitHub Release"]
-    C --> D["Docker images\nGHCR"]
-    C --> E["PGXN\npublish"]
-    C --> F["CNPG images\nGHCR"]
+    A["Conventional Commits<br/>on main"] --> B["Release Please<br/>opens PR"]
+    B --> C["Merge PR<br/>→ GitHub Release"]
+    C --> D["Docker images<br/>GHCR"]
+    C --> E["PGXN<br/>publish"]
+    C --> F["CNPG images<br/>GHCR"]
 ```
 
 1. Use [Conventional Commits](https://www.conventionalcommits.org/) in commit messages:

@@ -62,8 +62,8 @@ graph TD
         W2_BW["pg_timers worker"] --> W2_S["Shards C, D"]
     end
 
-    C_S -.-|"distributed via\nshard_key"| W1_S
-    C_S -.-|"distributed via\nshard_key"| W2_S
+    C_S -.-|"distributed via<br/>shard_key"| W1_S
+    C_S -.-|"distributed via<br/>shard_key"| W2_S
 ```
 
 Each Citus node (coordinator and workers) runs its own pg_timers background worker independently:
