@@ -165,8 +165,8 @@ The worker maintains four prepared statements across its lifetime:
 | Plan | SQL | Args | Prepared On |
 |------|-----|------|-------------|
 | `fetch_plan` | `SELECT id, shard_key, action FROM timers.timers WHERE status = 0 AND fire_at <= clock_timestamp() ORDER BY fire_at LIMIT $1` | INT4 | First tick |
-| `mark_fired_plan` | `UPDATE timers.timers SET status = 1, fired_at = clock_timestamp() WHERE id = $1 AND shard_key = $2 AND status = 0` | INT8, INT4 | First successful fire |
-| `mark_failed_plan` | `UPDATE timers.timers SET status = 2, fired_at = clock_timestamp(), error = $3 WHERE id = $1 AND shard_key = $2 AND status = 0` | INT8, INT4, TEXT | First failed fire |
+| `mark_fired_plan` | `UPDATE timers.timers SET status = 1, fired_at = clock_timestamp() WHERE id = $1 AND shard_key = $2 AND status = 0` | INT8, INT8 | First successful fire |
+| `mark_failed_plan` | `UPDATE timers.timers SET status = 2, fired_at = clock_timestamp(), error = $3 WHERE id = $1 AND shard_key = $2 AND status = 0` | INT8, INT8, TEXT | First failed fire |
 | `next_fire_plan` | `SELECT min(fire_at) FROM timers.timers WHERE status = 0` | (none) | First tick |
 
 Plans are prepared lazily (`prepare_once`) and kept alive via `SPI_keepplan()`, persisting across `SPI_finish()`/`SPI_connect()` cycles for the worker's entire lifetime.

@@ -10,7 +10,7 @@ Schedule a SQL action to execute at a specific timestamp.
 timers.schedule_at(
   fire_at   timestamptz,
   action    text,
-  shard_key integer DEFAULT 0
+  shard_key bigint DEFAULT 0
 ) RETURNS bigint
 ```
 
@@ -18,7 +18,7 @@ timers.schedule_at(
 |-----------|------|-------------|
 | `fire_at` | `timestamptz` | When to execute the action |
 | `action` | `text` | SQL statement to execute |
-| `shard_key` | `integer` | Distribution key for Citus (default `0`) |
+| `shard_key` | `bigint` | Distribution key for Citus (default `0`) |
 
 **Returns** the `id` of the created timer (bigint).
 
@@ -46,7 +46,7 @@ Schedule a SQL action to execute after a delay from now.
 timers.schedule_in(
   fire_in   interval,
   action    text,
-  shard_key integer DEFAULT 0
+  shard_key bigint DEFAULT 0
 ) RETURNS bigint
 ```
 
@@ -54,7 +54,7 @@ timers.schedule_in(
 |-----------|------|-------------|
 | `fire_in` | `interval` | Delay from now until execution |
 | `action` | `text` | SQL statement to execute |
-| `shard_key` | `integer` | Distribution key for Citus (default `0`) |
+| `shard_key` | `bigint` | Distribution key for Citus (default `0`) |
 
 **Returns** the `id` of the created timer (bigint).
 
@@ -80,14 +80,14 @@ Cancel a pending timer before it fires.
 ```sql
 timers.cancel(
   timer_id  bigint,
-  shard_key integer DEFAULT 0
+  shard_key bigint DEFAULT 0
 ) RETURNS boolean
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `timer_id` | `bigint` | ID of the timer to cancel |
-| `shard_key` | `integer` | Must match the timer's shard_key (default `0`) |
+| `shard_key` | `bigint` | Must match the timer's shard_key (default `0`) |
 
 **Returns** `true` if the timer was pending and is now cancelled, `false` otherwise.
 
@@ -117,7 +117,7 @@ SELECT timers.cancel(42);
 | Column | Type | Default | Nullable | Description |
 |--------|------|---------|----------|-------------|
 | `id` | `bigint` | `GENERATED ALWAYS AS IDENTITY` | No | Auto-incrementing timer ID |
-| `shard_key` | `integer` | `0` | No | Distribution key for Citus |
+| `shard_key` | `bigint` | `0` | No | Distribution key for Citus |
 | `fire_at` | `timestamptz` | — | No | When to execute |
 | `action` | `text` | — | No | SQL statement to execute |
 | `status` | `smallint` | `0` | No | Timer status (see below) |

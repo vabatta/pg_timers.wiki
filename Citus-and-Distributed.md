@@ -2,7 +2,7 @@ pg_timers is designed for native compatibility with [Citus](https://www.citusdat
 
 ## The `shard_key` Column
 
-Every timer has a `shard_key` column (`integer NOT NULL DEFAULT 0`). This serves as the distribution column when the timers table is distributed across Citus worker nodes.
+Every timer has a `shard_key` column (`bigint NOT NULL DEFAULT 0`). This serves as the distribution column when the timers table is distributed across Citus worker nodes.
 
 The primary key is `(shard_key, id)` — shard key first — which is required by Citus for distributed tables (the distribution column must be part of all unique constraints).
 
