@@ -1,5 +1,3 @@
-# Citus and Distributed
-
 pg_timers is designed for native compatibility with [Citus](https://www.citusdata.com/), the PostgreSQL extension for horizontal scaling.
 
 ## The `shard_key` Column

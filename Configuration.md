@@ -1,5 +1,3 @@
-# Configuration
-
 pg_timers exposes three GUC (Grand Unified Configuration) parameters, all prefixed with `pg_timers.`.
 
 ## Parameters

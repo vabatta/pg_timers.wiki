@@ -1,5 +1,3 @@
-# API Reference
-
 All functions and objects live in the `timers` schema.
 
 ## Functions

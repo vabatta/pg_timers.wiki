@@ -1,5 +1,3 @@
-# Architecture
-
 This page covers the internal design of pg_timers: how the background worker operates, how shared memory coordinates signaling, and how timer actions are executed.
 
 ## Component Overview

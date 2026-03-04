@@ -1,5 +1,3 @@
-# Getting Started
-
 Get pg_timers installed and schedule your first timer in 5 minutes.
 
 ## Prerequisites

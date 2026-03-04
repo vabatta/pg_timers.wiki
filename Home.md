@@ -1,5 +1,3 @@
-# pg_timers
-
 **Precise, crash-safe timer scheduling for PostgreSQL.**
 
 pg_timers is a PostgreSQL extension that lets you schedule SQL statements to execute at a specific time or after a delay. It uses a background worker with wake-on-demand scheduling — no polling — so timers fire with minimal latency. All execution is transactional, subtransaction-isolated, and crash-safe via WAL. The extension is designed for native Citus compatibility through its `shard_key` distribution column.

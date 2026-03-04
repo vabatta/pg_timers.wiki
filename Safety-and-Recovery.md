@@ -1,5 +1,3 @@
-# Safety and Recovery
-
 pg_timers is designed for reliable timer execution. This page covers crash recovery, concurrency safety, and considerations for idempotent action design.
 
 ## Transactional Execution Model

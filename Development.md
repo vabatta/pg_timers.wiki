@@ -1,5 +1,3 @@
-# Development
-
 Guide for building, testing, and contributing to pg_timers.
 
 ## Prerequisites
