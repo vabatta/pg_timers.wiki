@@ -50,6 +50,22 @@ SELECT timers.cancel(timer_id, 1);
 
 ## Multi-Node Execution
 
+```mermaid
+graph TD
+    subgraph Coordinator
+        C_BW["pg_timers worker"] --> C_S["Local shards"]
+    end
+    subgraph Worker Node 1
+        W1_BW["pg_timers worker"] --> W1_S["Shards A, B"]
+    end
+    subgraph Worker Node 2
+        W2_BW["pg_timers worker"] --> W2_S["Shards C, D"]
+    end
+
+    C_S -.-|"distributed via\nshard_key"| W1_S
+    C_S -.-|"distributed via\nshard_key"| W2_S
+```
+
 Each Citus node (coordinator and workers) runs its own pg_timers background worker independently:
 
 - Each node's worker queries only its local shards

@@ -106,6 +106,15 @@ PG_MAJOR=$version docker compose --profile test run --rm test
 
 Releases are managed by [Release Please](https://github.com/googleapis/release-please):
 
+```mermaid
+flowchart LR
+    A["Conventional Commits\non main"] --> B["Release Please\nopens PR"]
+    B --> C["Merge PR\n→ GitHub Release"]
+    C --> D["Docker images\nGHCR"]
+    C --> E["PGXN\npublish"]
+    C --> F["CNPG images\nGHCR"]
+```
+
 1. Use [Conventional Commits](https://www.conventionalcommits.org/) in commit messages:
    - `feat: ...` — new features (minor bump)
    - `fix: ...` — bug fixes (patch bump)

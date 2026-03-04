@@ -141,6 +141,17 @@ Partial index covering only pending timers. This keeps lookups fast regardless o
 
 ## Status Codes
 
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: schedule_at / schedule_in
+    Pending --> Fired: action executed OK
+    Pending --> Failed: action raised error
+    Pending --> Cancelled: cancel()
+    Fired --> [*]
+    Failed --> [*]
+    Cancelled --> [*]
+```
+
 | Code | Name | Description | Transitions |
 |------|------|-------------|-------------|
 | `0` | Pending | Scheduled, waiting to fire | → 1 (fired), 2 (failed), 3 (cancelled) |

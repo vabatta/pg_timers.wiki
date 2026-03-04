@@ -4,12 +4,14 @@ pg_timers is designed for reliable timer execution. This page covers crash recov
 
 Each tick (wake cycle) runs as a **single database transaction**:
 
-1. `SPI_connect()` — begin transaction
-2. Fetch expired timers
-3. Execute each action in a subtransaction
-4. Mark results (fired/failed)
-5. Query next fire time
-6. `SPI_finish()` — commit transaction
+```mermaid
+flowchart LR
+    A["SPI_connect()\nbegin txn"] --> B[Fetch expired timers]
+    B --> C[Execute each action\nin subtransaction]
+    C --> D[Mark results\nfired/failed]
+    D --> E[Query next fire time]
+    E --> F["SPI_finish()\ncommit txn"]
+```
 
 If the worker crashes or PostgreSQL shuts down mid-tick, the entire transaction rolls back via WAL recovery. No partial results are committed.
 
@@ -17,11 +19,17 @@ If the worker crashes or PostgreSQL shuts down mid-tick, the entire transaction 
 
 Each timer action runs inside its own subtransaction:
 
-```
-Tick Transaction
-├── Subtransaction: Timer A action → success → ReleaseCurrentSubTransaction
-├── Subtransaction: Timer B action → ERROR  → RollbackAndReleaseCurrentSubTransaction
-└── Subtransaction: Timer C action → success → ReleaseCurrentSubTransaction
+```mermaid
+flowchart TD
+    T["Tick Transaction"] --> A["Subtransaction: Timer A"]
+    T --> B["Subtransaction: Timer B"]
+    T --> C["Subtransaction: Timer C"]
+    A -- "success" --> A1["Release → status=1"]
+    B -- "ERROR" --> B1["Rollback → status=2"]
+    C -- "success" --> C1["Release → status=1"]
+    A1 --> CMT["Commit tick transaction"]
+    B1 --> CMT
+    C1 --> CMT
 ```
 
 - Timer B's failure is caught and rolled back independently
@@ -35,11 +43,20 @@ Tick Transaction
 
 **What happens:**
 
-1. The in-progress tick transaction was never committed
-2. WAL recovery rolls back all changes from that tick (including any status updates and action side effects within PostgreSQL)
-3. All timers that were being processed remain `status = 0` (pending)
-4. PostgreSQL restarts the background worker after 5 seconds (`bgw_restart_time`)
-5. The worker reconnects, queries pending timers, and retries them
+```mermaid
+sequenceDiagram
+    participant BW as Worker
+    participant DB as Database
+    participant PG as PostgreSQL
+
+    BW->>DB: tick() in progress...
+    Note over BW: CRASH
+    PG->>DB: WAL recovery → rollback uncommitted tick
+    Note over DB: Timers remain status=0 (pending)
+    PG->>BW: Restart worker (5s delay)
+    BW->>DB: Reconnect, query pending timers
+    BW->>DB: Retry all
+```
 
 **Result:** No timer is lost. Pending timers are retried automatically.
 
@@ -73,9 +90,16 @@ The fetch query uses `SELECT ... FOR UPDATE SKIP LOCKED`, which ensures clean se
 
 **Possible outcomes (exactly one):**
 
-1. **Worker holds the lock first:** The worker's `FOR UPDATE` acquired the row lock during fetch. The cancel's UPDATE blocks until the worker's tick transaction commits. By then, `status = 1` (fired), and the cancel UPDATE matches zero rows — returns `false`.
-
-2. **Cancel acquires the lock first:** The cancel UPDATE sets `status = 3` and holds the row lock. The worker's `FOR UPDATE SKIP LOCKED` skips this timer entirely — it is never fetched or executed.
+```mermaid
+flowchart TD
+    R["Race: cancel() vs tick()"] --> A{Who locks first?}
+    A -- "Worker locks first" --> W1["FOR UPDATE acquires row lock"]
+    W1 --> W2["cancel() blocks until tick commits"]
+    W2 --> W3["status=1 (fired) → cancel returns false"]
+    A -- "Cancel locks first" --> C1["cancel sets status=3, holds row lock"]
+    C1 --> C2["Worker's SKIP LOCKED skips timer"]
+    C2 --> C3["Timer never executed"]
+```
 
 In both cases, the timer ends up in exactly one terminal state, and the action is executed if and only if the timer reaches `status = 1`.
 

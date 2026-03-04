@@ -31,9 +31,18 @@ typedef struct PgTimersSharedState {
 
 ### Initialization Flow
 
-1. `_PG_init()` runs during `shared_preload_libraries` loading
-2. `pg_timers_shmem_request()` hook requests shared memory space and a named LWLock tranche
-3. `pg_timers_shmem_startup()` hook initializes the struct (lock, latch=NULL, next_fire_at=0)
+```mermaid
+sequenceDiagram
+    participant PG as PostgreSQL
+    participant Init as _PG_init()
+    participant SHM as Shared Memory
+
+    PG->>Init: shared_preload_libraries loading
+    Init->>Init: Define GUCs
+    Init->>SHM: shmem_request → reserve space + LWLock tranche
+    Init->>PG: Register background worker
+    PG->>SHM: shmem_startup → init struct (lock, latch=NULL, next_fire_at=0)
+```
 
 ## Background Worker Lifecycle
 
@@ -60,14 +69,18 @@ When PostgreSQL starts the worker (`pg_timers_bgworker_main`):
 
 ### Main Loop
 
-```
-while (!got_sigterm) {
-    CHECK_FOR_INTERRUPTS()
-    timeout_ms = tick()
-    WaitLatch(MyLatch, WL_LATCH_SET | WL_TIMEOUT | WL_POSTMASTER_DEATH, timeout_ms)
-    ResetLatch(MyLatch)
-    if postmaster_death → proc_exit(1)
-}
+```mermaid
+flowchart TD
+    A[Enter main loop] --> B{got_sigterm?}
+    B -- No --> C[CHECK_FOR_INTERRUPTS]
+    C --> D["tick() → process expired timers"]
+    D --> E["WaitLatch(timeout_ms)"]
+    E --> F{Wake reason?}
+    F -- "Latch set (new timer)" --> G[ResetLatch]
+    F -- "Timeout (timer due)" --> G
+    F -- "Postmaster death" --> H["proc_exit(1)"]
+    G --> B
+    B -- Yes --> I["proc_exit(0)"]
 ```
 
 The worker alternates between processing timers (`tick()`) and sleeping (`WaitLatch`). It wakes on three conditions:
@@ -77,14 +90,29 @@ The worker alternates between processing timers (`tick()`) and sleeping (`WaitLa
 
 ### Shutdown
 
-1. Postmaster sends SIGTERM → handler sets `got_sigterm` flag and wakes latch
-2. Main loop exits
-3. Exit callback clears `worker_attached`, `bgworker_latch`, and `worker_pid` in shared state
-4. Worker calls `proc_exit(0)`
+```mermaid
+sequenceDiagram
+    participant PM as Postmaster
+    participant BW as Background Worker
+    participant SHM as Shared Memory
+
+    PM->>BW: SIGTERM
+    BW->>BW: Set got_sigterm, wake latch
+    BW->>BW: Main loop exits
+    BW->>SHM: Clear worker_attached, bgworker_latch, worker_pid
+    BW->>BW: proc_exit(0)
+```
 
 ## Tick Phases
 
 Each call to `tick()` is a single transaction that processes expired timers and computes the next sleep duration. It runs in four phases:
+
+```mermaid
+flowchart LR
+    A["Phase 1\nFetch expired"] --> B["Phase 2\nExecute actions"]
+    B --> C["Phase 3\nQuery next fire time"]
+    C --> D["Phase 4\nCompute timeout"]
+```
 
 ### Phase 1: Fetch Expired Timers
 
@@ -139,20 +167,24 @@ Returns `timeout_ms` to the main loop for `WaitLatch`.
 
 When a backend inserts a timer:
 
-```
-Backend                          Shared Memory              Worker
-  │                                  │                        │
-  ├─ INSERT INTO timers.timers       │                        │
-  ├─ pg_timers_signal_worker(fire_at)│                        │
-  │  ├─ LWLockAcquire(exclusive)     │                        │
-  │  ├─ if fire_at < next_fire_at ───┼─► update next_fire_at  │
-  │  ├─ copy latch ptr + pid         │                        │
-  │  ├─ LWLockRelease               │                        │
-  │  ├─ kill(pid, 0) verify alive    │                        │
-  │  └─ SetLatch(latch) ────────────┼────────────────────────►│ wake
-  │                                  │                        ├─ ResetLatch
-  │                                  │                        ├─ tick()
-  │                                  │                        └─ WaitLatch(next timeout)
+```mermaid
+sequenceDiagram
+    participant BE as Backend
+    participant SHM as Shared Memory
+    participant BW as Worker
+
+    BE->>BE: INSERT INTO timers.timers
+    BE->>SHM: LWLockAcquire(exclusive)
+    alt fire_at < next_fire_at
+        BE->>SHM: Update next_fire_at
+    end
+    BE->>SHM: Copy latch ptr + pid
+    BE->>SHM: LWLockRelease
+    BE->>BW: kill(pid, 0) verify alive
+    BE->>BW: SetLatch(latch) → wake
+    BW->>BW: ResetLatch
+    BW->>BW: tick()
+    BW->>BW: WaitLatch(next timeout)
 ```
 
 Key design points:
