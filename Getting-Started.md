@@ -7,6 +7,32 @@ Get pg_timers installed and schedule your first timer in 5 minutes.
 
 ## Install
 
+### Docker (recommended)
+
+Pre-built images are published to GHCR for PostgreSQL 15–18 on amd64 and arm64:
+
+```bash
+docker run -d --name pg \
+  -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=mydb \
+  ghcr.io/vabatta/pg_timers:18 \
+  -c shared_preload_libraries=pg_timers \
+  -c pg_timers.database=mydb
+```
+
+For a specific version: `ghcr.io/vabatta/pg_timers:18-0.1.0`
+
+### Kubernetes (CloudNativePG)
+
+pg_timers ships as a standalone extension image for CloudNativePG's ImageVolume feature. See the [example manifest](https://github.com/vabatta/pg_timers/blob/main/examples/cnpg-cluster.yaml) for a ready-to-use `Cluster` spec.
+
+### PGXN
+
+```bash
+pgxn install pg_timers
+```
+
+Requires build tools and PostgreSQL development headers on the target machine.
+
 ### From Source
 
 Requires PostgreSQL development headers (`postgresql-server-dev-XX`) and `pg_config` on your PATH.
@@ -18,7 +44,7 @@ make USE_PGXS=1
 sudo make USE_PGXS=1 install
 ```
 
-### Docker
+### Local Development
 
 ```bash
 git clone https://github.com/vabatta/pg_timers.git
@@ -26,7 +52,7 @@ cd pg_timers
 docker compose --profile dev up -d
 ```
 
-This starts PostgreSQL 17 with pg_timers preloaded on port `5433`.
+This starts PostgreSQL 18 with pg_timers preloaded on port `5433`.
 
 ## Configure PostgreSQL
 
