@@ -142,8 +142,6 @@ pg_timers/
 │   ├── 003_scheduling.sql# pgTAP scheduling tests
 │   ├── 004_integration.sql # End-to-end integration test
 │   └── 005_check_interval.sql # GUC tests
-├── docker/
-│   └── init-extensions.sh # Docker entrypoint init script
 ├── examples/
 │   └── cnpg-cluster.yaml # CloudNativePG Cluster example
 ├── Dockerfile            # Dev/test image (includes pgTAP)
