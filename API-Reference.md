@@ -8,9 +8,10 @@ Schedule a SQL action to execute at a specific timestamp.
 
 ```sql
 timers.schedule_at(
-  fire_at   timestamptz,
-  action    text,
-  shard_key bigint DEFAULT 0
+  fire_at    timestamptz,
+  action     text,
+  shard_key  bigint  DEFAULT 0,
+  timeout_ms integer DEFAULT 0
 ) RETURNS bigint
 ```
 
@@ -19,6 +20,7 @@ timers.schedule_at(
 | `fire_at` | `timestamptz` | When to execute the action |
 | `action` | `text` | SQL statement to execute |
 | `shard_key` | `bigint` | Distribution key for Citus (default `0`) |
+| `timeout_ms` | `integer` | Statement timeout in ms for this action (`0` = no limit) |
 
 **Returns** the `id` of the created timer (bigint).
 
@@ -45,9 +47,10 @@ Schedule a SQL action to execute after a delay from now.
 
 ```sql
 timers.schedule_in(
-  fire_in   interval,
-  action    text,
-  shard_key bigint DEFAULT 0
+  fire_in    interval,
+  action     text,
+  shard_key  bigint  DEFAULT 0,
+  timeout_ms integer DEFAULT 0
 ) RETURNS bigint
 ```
 
@@ -56,6 +59,7 @@ timers.schedule_in(
 | `fire_in` | `interval` | Delay from now until execution |
 | `action` | `text` | SQL statement to execute |
 | `shard_key` | `bigint` | Distribution key for Citus (default `0`) |
+| `timeout_ms` | `integer` | Statement timeout in ms for this action (`0` = no limit) |
 
 **Returns** the `id` of the created timer (bigint).
 
@@ -114,7 +118,7 @@ SELECT timers.cancel(42);
 - Strictness: STRICT (returns NULL if any argument is NULL)
 - Access: `PUBLIC` is revoked at install time; grant to trusted roles explicitly
 
-**Security note:** Timer actions are executed by the background worker as the user who scheduled them (recorded in the `scheduled_by` column), not as the superuser. If the scheduling role is dropped, the timer fails with an error. Use `pg_timers.action_timeout_ms` to limit runaway queries.
+**Security note:** Timer actions are executed by the background worker as the user who scheduled them (recorded in the `scheduled_by` column), not as the superuser. If the scheduling role is dropped, the timer fails with an error. Use the `timeout_ms` parameter to limit runaway queries.
 
 ## Table: `timers.timers`
 
@@ -125,6 +129,7 @@ SELECT timers.cancel(42);
 | `fire_at` | `timestamptz` | — | No | When to execute |
 | `action` | `text` | — | No | SQL statement to execute |
 | `scheduled_by` | `name` | `session_user` | No | User who scheduled the timer |
+| `timeout_ms` | `integer` | `0` | No | Statement timeout for action execution (0 = no limit) |
 | `status` | `smallint` | `0` | No | Timer status (see below) |
 | `created_at` | `timestamptz` | `clock_timestamp()` | No | When the timer was created |
 | `fired_at` | `timestamptz` | — | Yes | When the timer actually executed (NULL until fired/failed) |
