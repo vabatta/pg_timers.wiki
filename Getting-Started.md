@@ -75,7 +75,7 @@ CREATE EXTENSION pg_timers;
 
 This creates the `timers` schema with the `timers.timers` table and the three API functions.
 
-**Access control:** Timer actions execute as the bootstrap superuser. By default, only the extension owner (superuser) can use the API. Grant access to trusted roles:
+**Access control:** Timer actions execute as the user who scheduled them (recorded in the `scheduled_by` column). By default, only the extension owner (superuser) can use the API. Grant access to trusted roles:
 
 ```sql
 GRANT EXECUTE ON FUNCTION timers.schedule_at(timestamptz, text, bigint) TO my_app_role;

@@ -1,4 +1,4 @@
-pg_timers exposes three GUC (Grand Unified Configuration) parameters, all prefixed with `pg_timers.`.
+pg_timers exposes four GUC (Grand Unified Configuration) parameters, all prefixed with `pg_timers.`.
 
 ## Parameters
 
@@ -58,6 +58,25 @@ Acts as a safety net to catch timers that might be missed due to edge cases (e.g
 pg_timers.check_interval_ms = 60000   # wake at least every 60s
 ```
 
+---
+
+### `pg_timers.action_timeout_ms`
+
+| Property | Value |
+|----------|-------|
+| Type | integer |
+| Default | `0` (disabled) |
+| Range | 0 – 2147483647 |
+| Context | `SIGHUP` |
+
+Statement timeout in milliseconds applied to each timer action. When set to `0`, no timeout is enforced. When set to a positive value, each action is executed with `SET LOCAL statement_timeout = <value>` inside its subtransaction, killing runaway queries.
+
+**Reloadable** — apply with `SELECT pg_reload_conf()` or `pg_ctl reload`.
+
+```ini
+pg_timers.action_timeout_ms = 30000   # kill actions after 30s
+```
+
 ## Tuning Scenarios
 
 ### High-Throughput
@@ -96,4 +115,5 @@ shared_preload_libraries = 'pg_timers'
 pg_timers.database = 'production'
 pg_timers.max_timers_per_tick = 128
 pg_timers.check_interval_ms = 60000
+pg_timers.action_timeout_ms = 30000
 ```

@@ -18,6 +18,7 @@ pg_timers is a PostgreSQL extension that lets you schedule SQL statements to exe
 | [[Getting Started]] | Install, configure, and schedule your first timer in 5 minutes |
 | [[API Reference]] | Complete SQL function signatures, table schema, and status codes |
 | [[Architecture]] | Internals deep-dive: shared memory, background worker, tick phases |
+| [[Examples]] | Practical patterns: expiry, cleanup, notifications, Citus |
 | [[Configuration]] | GUC parameters and tuning guidance |
 | [[Safety and Recovery]] | Crash recovery, subtransaction isolation, and concurrency guarantees |
 | [[Citus and Distributed]] | Distributed usage with Citus and the `shard_key` column |

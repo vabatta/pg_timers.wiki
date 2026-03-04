@@ -114,7 +114,7 @@ SELECT timers.cancel(42);
 - Strictness: STRICT (returns NULL if any argument is NULL)
 - Access: `PUBLIC` is revoked at install time; grant to trusted roles explicitly
 
-**Security note:** Timer actions are executed by the background worker as the bootstrap superuser. Only grant scheduling access to roles you trust with superuser-equivalent SQL execution.
+**Security note:** Timer actions are executed by the background worker as the user who scheduled them (recorded in the `scheduled_by` column), not as the superuser. If the scheduling role is dropped, the timer fails with an error. Use `pg_timers.action_timeout_ms` to limit runaway queries.
 
 ## Table: `timers.timers`
 
@@ -124,6 +124,7 @@ SELECT timers.cancel(42);
 | `shard_key` | `bigint` | `0` | No | Distribution key for Citus |
 | `fire_at` | `timestamptz` | — | No | When to execute |
 | `action` | `text` | — | No | SQL statement to execute |
+| `scheduled_by` | `name` | `session_user` | No | User who scheduled the timer |
 | `status` | `smallint` | `0` | No | Timer status (see below) |
 | `created_at` | `timestamptz` | `clock_timestamp()` | No | When the timer was created |
 | `fired_at` | `timestamptz` | — | Yes | When the timer actually executed (NULL until fired/failed) |
