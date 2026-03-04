@@ -121,9 +121,9 @@ flowchart LR
    - `feat!: ...` or `BREAKING CHANGE:` — breaking changes (major bump)
 2. Release Please opens a release PR that bumps `version.txt`, `pg_timers.control`, and `META.json`
 3. Merging the release PR creates a GitHub Release and triggers:
-   - **Docker images** → `ghcr.io/vabatta/pg_timers:{pg}-{version}` (PG 15–18, amd64+arm64)
+   - **Docker images** → `ghcr.io/proventuslabs/pg_timers:{pg}-{version}` (PG 15–18, amd64+arm64)
    - **PGXN publish** → `pgxn install pg_timers` (requires `PGXN_USERNAME`/`PGXN_PASSWORD` secrets)
-   - **CNPG extension images** → `ghcr.io/vabatta/pg_timers-cnpg:{pg}-{version}` for CloudNativePG ImageVolume
+   - **CNPG extension images** → `ghcr.io/proventuslabs/pg_timers-cnpg:{pg}-{version}` for CloudNativePG ImageVolume
 
 ## Code Structure
 
@@ -135,7 +135,10 @@ pg_timers/
 │   ├── bgworker.c        # Background worker main loop, tick(), SPI queries
 │   └── functions.c       # SQL-callable C functions (schedule_at/in, cancel)
 ├── sql/
-│   └── pg_timers--0.1.0.sql  # Base install SQL + migration scripts
+│   └── migrations/           # SQL migrations (stitched at build time)
+│       ├── 001_table.sql
+│       ├── 002_functions.sql
+│       └── 003_permissions.sql
 ├── t/
 │   ├── 001_schema.sql    # pgTAP schema tests
 │   ├── 002_functions.sql # pgTAP function tests
