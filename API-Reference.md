@@ -26,6 +26,7 @@ timers.schedule_at(
 - Inserts a row into `timers.timers` with `status = 0` (pending)
 - Signals the background worker via latch if this timer is sooner than the current next-due timer
 - The worker wakes and executes the action at or shortly after `fire_at`
+- Far-future timers (up to year 294,276 AD, the `timestamptz` maximum) are valid; the worker sleeps in capped intervals until due
 
 **Example:**
 

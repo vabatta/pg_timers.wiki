@@ -128,6 +128,7 @@ Gets the earliest remaining pending timer. Returns `NULL` if none exist.
 
 - If no pending timers: sleep indefinitely (or up to `check_interval_ms` if set)
 - If pending: compute milliseconds until `next_fire_at`, clamped to `check_interval_ms` if set
+- If the computed timeout would overflow (far-future timer): cap to `INT_MAX` (~24.8 days), then recompute on next wake
 - If overdue (negative delta): return 0 (wake immediately)
 - Updates `next_fire_at` in shared state under LWLock
 
