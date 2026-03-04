@@ -165,7 +165,7 @@ Returns `timeout_ms` to the main loop for `WaitLatch`.
 
 ## Latch Signaling Flow
 
-When a backend inserts a timer:
+When a backend inserts a timer, the signal is **deferred until after the transaction commits** via `RegisterXactCallback`. This ensures the timer row is visible to the worker's snapshot when it wakes:
 
 ```mermaid
 sequenceDiagram
@@ -174,6 +174,9 @@ sequenceDiagram
     participant BW as Worker
 
     BE->>BE: INSERT INTO timers.timers
+    BE->>BE: Record pending_fire_at
+    BE->>BE: COMMIT
+    Note over BE: XactCallback fires
     BE->>SHM: LWLockAcquire(exclusive)
     alt fire_at < next_fire_at
         BE->>SHM: Update next_fire_at
@@ -188,6 +191,9 @@ sequenceDiagram
 ```
 
 Key design points:
+- The signal is deferred to `XACT_EVENT_COMMIT` so the timer row is guaranteed visible when the worker queries
+- On `XACT_EVENT_ABORT`, the pending signal is discarded
+- Multiple inserts in one transaction track the earliest `fire_at`
 - `SetLatch()` is called **outside** the LWLock to minimize lock hold time
 - A `kill(pid, 0)` check ensures the worker process is still alive before accessing its latch
 - The worker only wakes if the new timer is sooner than the current `next_fire_at`
